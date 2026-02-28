@@ -1,0 +1,26 @@
+# Vivado generated artifacts
+.Xil/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+
+# Vivado/runtime logs
+*.jou
+*.log
+*.str
+hs_err_pid*.log
+*.tmp
+
+# Generated outputs
+*.bit
+*.bin
+*.wdb
+*.vcd
+
+# OS/editor noise
+Thumbs.db
+Desktop.ini
+*.swp
