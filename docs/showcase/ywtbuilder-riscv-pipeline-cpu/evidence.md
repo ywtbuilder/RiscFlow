@@ -1,4 +1,4 @@
-# pro_流水线cpu 展示证据页
+# ywtbuilder-riscv-pipeline-cpu 展示证据页
 
 ## 一句话价值
 
@@ -6,7 +6,7 @@
 
 ## 演示视频
 
-- 文件：`docs/showcase/pro_流水线cpu/demo.mp4`
+- 文件：`docs/showcase/ywtbuilder-riscv-pipeline-cpu/demo.mp4`
 - 建议镜头顺序：Vivado 工程打开 → 指令 ROM 加载 → 行为仿真启动 → 波形查看 → TCL Console x27=1 结果确认
 
 ## 3 张关键截图
@@ -40,4 +40,5 @@
 3. **仿真通过但上板失败，如何排查？** — 检查时序约束（setup/hold），排查 Block RAM 初始化，确认时钟域。
 4. **fence.i 指令为何跳过验证？** — 无缓存的简单流水线中 fence.i 语义上等价 NOP，官方测试期望 PC 跳转行为在此实现中不触发。
 5. **下一步如何扩展？** — 增加转发（Forwarding）减少 CPI 损失；引入 2-bit 动态分支预测；扩展中断/异常处理。
+
 

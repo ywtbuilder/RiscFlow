@@ -1,4 +1,4 @@
-# pro_流水线cpu
+# ywtbuilder-riscv-pipeline-cpu
 
 > 面向计算机体系结构课程/实验，从 RTL 到仿真完整实现支持 RV32IM 的 Verilog 三级流水线 CPU
 
@@ -27,23 +27,23 @@
 ## ✨ 项目展示
 
 <p align="center">
-  <video src="docs/showcase/pro_流水线cpu/demo.mp4" width="720" controls>
-    你的浏览器不支持 video 标签，<a href="docs/showcase/pro_流水线cpu/demo.mp4">点此下载视频</a>。
+  <video src="docs/showcase/ywtbuilder-riscv-pipeline-cpu/demo.mp4" width="720" controls>
+    你的浏览器不支持 video 标签，<a href="docs/showcase/ywtbuilder-riscv-pipeline-cpu/demo.mp4">点此下载视频</a>。
   </video>
 </p>
 
 <p align="center">
-  <img src="docs/showcase/pro_流水线cpu/shot-01.png" alt="流水线模块结构" width="720"/>
+  <img src="docs/showcase/ywtbuilder-riscv-pipeline-cpu/shot-01.png" alt="流水线模块结构" width="720"/>
 </p>
 <p align="center"><i>↑ 三级流水线整体结构：PC 寄存器 → 取指 → 流水线寄存器 → 译码 → 流水线寄存器 → 执行</i></p>
 
 <p align="center">
-  <img src="docs/showcase/pro_流水线cpu/shot-02.png" alt="Vivado 仿真波形" width="720"/>
+  <img src="docs/showcase/ywtbuilder-riscv-pipeline-cpu/shot-02.png" alt="Vivado 仿真波形" width="720"/>
 </p>
 <p align="center"><i>↑ Vivado 行为仿真波形：可观测 IF/ID/EX 各阶段 PC 值、指令码与寄存器写回</i></p>
 
 <p align="center">
-  <img src="docs/showcase/pro_流水线cpu/shot-03.png" alt="RV32IM 测试结果" width="720"/>
+  <img src="docs/showcase/ywtbuilder-riscv-pipeline-cpu/shot-03.png" alt="RV32IM 测试结果" width="720"/>
 </p>
 <p align="center"><i>↑ inst_txt 测试集回归：RV32UI 39 条 + RV32UM 8 条，x27/x28/x29/x30 寄存器结果验证</i></p>
 
@@ -394,7 +394,7 @@ run all
 ## 附录：项目结构与仓库清理说明
 
 ```
-pro_流水线cpu/
+ywtbuilder-riscv-pipeline-cpu/
 ├── rtl/                    # CPU 核心 RTL 源码
 │   ├── defines.v           # 全局宏定义（指令编码常量）
 │   ├── pc_reg.v            # PC 寄存器
@@ -424,4 +424,5 @@ pro_流水线cpu/
 
 - 生成目录：`.Xil/`、`*.cache/`、`*.gen/`、`*.runs/`、`*.sim/`、`*.hw/`、`*.ip_user_files/`
 - 日志文件：`hs_err_pid*.log`、`vivado*.log`、`vivado*.jou`、`vivado*.str`
+
 
