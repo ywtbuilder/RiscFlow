@@ -108,7 +108,7 @@
 
 ```bash
 git clone <仓库地址>
-cd pro_流水线cpu
+cd ywtbuilder-riscv-pipeline-cpu
 ```
 
 ### 第二步：打开工程
@@ -424,3 +424,4 @@ pro_流水线cpu/
 
 - 生成目录：`.Xil/`、`*.cache/`、`*.gen/`、`*.runs/`、`*.sim/`、`*.hw/`、`*.ip_user_files/`
 - 日志文件：`hs_err_pid*.log`、`vivado*.log`、`vivado*.jou`、`vivado*.str`
+
