@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RiscFlow · CPU 模块接线图</title>
+<style>
+  :root {
+    color-scheme: light;
+    --sans: "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+    --mono: "Cascadia Mono",Consolas,"SFMono-Regular","Liberation Mono",monospace;
+    --line: #d6d6d6;
+    --ink: #000;
+    --paper: #fff;
+    font: 16px/1.65 var(--sans);
+    color: var(--ink);
+    background: var(--paper);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display:none !important }
+  body, p, figure, dl, dd, h1, h2, fieldset { margin:0 }
+  body { padding:0 36px 24px }
+  main { width:min(100%,1120px); margin:auto; min-width:0 }
+  a { color:inherit; text-decoration-thickness:1px; text-underline-offset:4px; text-decoration-color:#999 }
+  a:hover, a:focus-visible { text-decoration-color:currentColor; text-decoration-thickness:2px }
+  :focus-visible { outline:2px solid black; outline-offset:4px }
+  code, samp, .num, .path, .stamp { font-family:var(--mono); font-variant-numeric:tabular-nums }
+  code { font-size:1em; font-weight:550; overflow-wrap:anywhere }
+  header, nav, .part, .heading, .tools, .filters, .legend, footer { display:flex; align-items:center; flex-wrap:wrap }
+  header, .heading, .tools, footer { justify-content:space-between }
+  header { padding:30px 0 20px; border-bottom:2px solid; gap:16px }
+  h1 { font-size:clamp(23px,2.1vw,31px); letter-spacing:-.03em; line-height:1.23; font-weight:650 }
+  h1 b { font:700 1.06em/1 "Segoe UI",Arial,sans-serif; letter-spacing:-.048em; margin-right:14px }
+  nav { font-size:14px; gap:24px }
+  nav a { text-decoration:none }
+  nav a:hover, nav a:focus-visible { text-decoration:underline; text-underline-offset:5px }
+  section, #files { scroll-margin-top:12px }
+  .section { border-top:1px solid var(--line); padding:24px 0 30px }
+  .heading { gap:8px 24px; margin-bottom:10px }
+  .part { gap:12px; align-items:baseline }
+  .num { font-size:14px; letter-spacing:.03em }
+  h2 { font-size:21px; font-weight:650; line-height:1.5; letter-spacing:-.02em }
+  .path { font-size:14px; line-height:1.5; overflow-wrap:anywhere }
+  .lead { font-size:15px; line-height:1.7; max-width:75em }
+  #soc { padding-top:21px; padding-bottom:13px; border-top:0 }
+  #soc .heading { margin-bottom:4px }
+  .diagram-container, .scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain }
+  .diagram-container svg { display:block; width:100%; min-width:1080px; height:auto; background:white; color:black }
+  svg text { font:15px var(--sans); fill:black; text-anchor:middle }
+  svg .name { font:600 18px var(--sans) }
+  svg .file { font:600 16px var(--mono) }
+  svg .hint { font:13px var(--sans) }
+  svg .wire-label { font:14px var(--sans) }
+  svg .wire { stroke:#000; stroke-width:1.6; stroke-linejoin:round; fill:none }
+  svg .node-box { stroke:#000; stroke-width:1.5; fill:white }
+  svg .chip { stroke-width:2.4 }
+  svg .ink { stroke:black; fill:none; stroke-width:1.3; stroke-linejoin:round; stroke-linecap:round }
+  svg [data-kind="control"] .wire { stroke-dasharray:8 5 }
+  svg [data-kind="regs"] .wire { stroke-dasharray:2 4; stroke-linecap:round }
+  svg .zoom { text-decoration:underline; text-underline-offset:3px }
+  svg a:hover .node-box, svg a:focus-visible .node-box { stroke-width:3.3 }
+  svg a:focus-visible { outline:0 }
+  .pan { display:none }
+  #core { padding-bottom:23px }
+  #core .heading { margin-bottom:5px }
+  fieldset, legend { min-width:0; padding:0; border:0 }
+  .tools { gap:4px 14px; margin-top:10px; font-size:14px }
+  .filters { gap:8px 24px }
+  .filters label { display:inline-flex; align-items:center; gap:7px; min-height:32px; cursor:pointer }
+  input { margin:0; accent-color:black }
+  [data-filter] { width:15px; height:15px; cursor:pointer }
+  .sample { width:27px; height:0; border-top:2px solid; display:inline-block }
+  .dots { border-top-style:dotted }
+  .dashes { border-top-style:dashed }
+  button { font:inherit; color:inherit; background:#fff; border:1px solid #aaa; border-radius:4px; padding:4px 12px; cursor:pointer }
+  button:hover,button:focus-visible { border-color:#000 }
+  .legend { gap:10px 24px; align-items:baseline; margin-bottom:4px }
+  @media screen { .print-key { display:none } }
+  .guide { font-size:14px; line-height:1.7 }
+  [data-status] { border-left:3px solid; padding:3px 0 3px 13px; min-height:29px; font-size:15px }
+  .explain { margin-top:12px; font-size:14px }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; padding:0; border:0 }
+  .choices { display:flex; gap:5px 24px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin:15px 0 0 }
+  .choices label, .cycles label { cursor:pointer; position:relative }
+  .choices span { display:block; border-bottom:2px solid transparent; padding:6px 0 8px; font-size:15px; white-space:nowrap }
+  .choices input:checked+span { font-weight:650; border-color:currentColor }
+  .choices span:hover { border-color:#777 }
+  label input:focus-visible + span { outline:2px solid; outline-offset:2px }
+  .patch { margin-top:4px; padding:15px 0 4px }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(192px,.88fr) minmax(0,1fr); gap:0; align-items:center }
+  .plug { border:1px solid; padding:14px 20px; border-radius:5px; min-width:0 }
+  .plug strong { display:block; margin-bottom:7px; font-size:14px; font-weight:550 }
+  .plug samp { font-size:15px; display:block; overflow-wrap:anywhere }
+  .plug b { font-weight:700; text-decoration:underline; text-underline-offset:3px }
+  .conductor { display:grid; grid-template-rows:1fr 1px 1fr; position:relative; line-height:1.65; text-align:center }
+  .conductor code { padding:0 6px 7px; align-self:end; font-size:16px; font-weight:700 }
+  .conductor small { font-size:13px; padding-top:7px }
+  .conductor i { height:1px; background:black; position:relative }
+  .conductor i::after { content:""; position:absolute; right:0; top:-4px; border-block:4.5px solid transparent; border-left:9px solid }
+  .wire-note { font-size:15px; margin-top:14px }
+  .ref { font-size:13px; display:block; overflow-wrap:anywhere; margin-top:6px }
+  .trace { margin-top:16px }
+  .trace table { width:100%; border-collapse:collapse; table-layout:fixed; min-width:680px; text-align:center; font-size:14px }
+  .trace th, .trace td { padding:7px; height:39px; border-bottom:1px solid var(--line); font-weight:400 }
+  .trace thead th { padding:0 0 4px; border-bottom-color:#000 }
+  .trace th:first-child { width:27%; text-align:left; padding-left:8px; font-weight:600 }
+  .trace th:first-child code { font-size:15px }
+  .trace .addr { display:inline-block; width:3em; font:13px var(--mono) }
+  .trace .cycles label span { display:block; padding:7px 0; border:1px solid transparent; border-radius:3px; margin:2px 3px }
+  .trace .cycles input:checked+span { border-color:black; font-weight:650 }
+  .trace .cycles label span:hover { border-color:#888 }
+  .trace td { font:15px var(--mono); letter-spacing:.035em }
+  .trace .phase { display:flex; align-items:baseline; gap:12px; margin-top:16px; line-height:1.75; font-size:15px }
+  .phase b { white-space:nowrap }
+  .file-list { margin:16px 0 0; font-size:14px; border-top:1px solid #000 }
+  .file-list > div { display:grid; align-items:baseline; grid-template-columns:205px minmax(0,1fr); column-gap:12px; padding:10px 8px; border-bottom:1px solid var(--line) }
+  dt { font-family:var(--mono); line-height:1.5 }
+  dt a { font-weight:600 }
+  dt small { padding-left:8px; font-size:12px }
+  footer { border-top:1px solid black; padding:16px 0; font-size:13px; gap:8px }
+  .stamp { font-size:12px; letter-spacing:.025em }
+  .pinout { margin:14px 0; font-size:14px }
+  .pinout summary { cursor:pointer; font-weight:600; padding:4px 0; width:fit-content }
+  .pinout summary:hover { text-decoration:underline; text-underline-offset:4px }
+  .pinout p { margin-top:10px }
+  .pinout table { text-align:left; width:100%; min-width:640px; border-collapse:collapse }
+  .pinout caption { text-align:left; font:600 15px var(--mono); padding:20px 0 8px }
+  .pinout th, .pinout td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top }
+  .pinout th { font-weight:500; width:196px }
+  .pinout th:nth-child(2) { width:auto }
+  .pinout td:last-child,.pinout th:last-child { font:14px var(--mono); width:166px }
+  .pinout code { display:inline-block; margin-right:10px; font-weight:400 }
+  .pinout thead { border-block:1px solid }
+  svg [data-source] { cursor:help }
+  @media screen {
+    [data-node][role=button] { cursor:pointer }
+    [data-node]:focus { outline:none }
+    [data-node]:focus-visible .node-box { stroke-width:3; stroke-dasharray:6 3 }
+    [data-node][aria-pressed=true] .node-box, [data-node][role=button]:hover .node-box { stroke-width:3.3 }
+    [data-from].is-filtered { display:none }
+    [data-from].is-dimmed { opacity:.14 }
+    [data-node].is-dimmed .node-box, [data-node].is-dimmed .ink { stroke:#aaa }
+    svg:has([data-from].is-dimmed) [data-from]:not(.is-dimmed) .wire { stroke-width:2.45 }
+    svg:has([data-from].is-dimmed) [data-from]:not(.is-dimmed) .wire-label { font-weight:650 }
+    [data-detail].is-selected { border-left:3px solid black; padding-left:12px }
+  }
+  @media screen and (max-width:1152px) {
+    body { padding-inline:22px }
+    .pan { display:block; margin-top:6px; font-size:13px }
+  }
+  @media screen and (max-width:800px) {
+    header { align-items:flex-start; flex-direction:column; gap:12px; padding:22px 0 16px }
+    nav { gap:10px 19px }
+    .heading { gap:3px }
+    .lead { font-size:14px }
+    .pair { grid-template-columns:1fr }
+    .plug { padding:12px 16px }
+    .conductor { height:75px; grid-template-columns:1fr 1px 1fr; grid-template-rows:1fr; align-items:center }
+    .conductor code { align-self:auto; padding:0 10px 0 0; text-align:right; font-size:14px }
+    .conductor small { padding:0 0 0 10px; text-align:left }
+    .conductor i { height:100%; width:1px }
+    .conductor i::after { inset:auto auto 0 -4px; border:4.5px solid transparent; border-top:9px solid; border-bottom:0 }
+    .file-list > div { grid-template-columns:1fr; row-gap:4px; padding:12px 2px }
+    .choices { gap:2px 16px }
+    .choices span { font-size:14px }
+    .trace .phase { display:block }
+    .trace .phase b { display:block }
+  }
+  @media screen and (max-width:580px) {
+    body { padding-inline:16px }
+    h2 { font-size:19px }
+    .heading { flex-direction:column; align-items:flex-start; margin-bottom:8px }
+    .path { font-size:13px }
+    .filters { gap:6px 12px }
+    .sample { width:18px }
+    .tools { gap:6px; font-size:13px }
+    .tools button { padding:4px 8px }
+    .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:0 12px; text-align:center }
+  }
+  @media screen and (max-width:1123px) {
+    .pan { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; margin-top:8px }
+    .pan label { display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; min-height:28px }
+    figure:has(.fit:checked) .diagram-container svg { min-width:0 }
+  }
+  @media screen and (min-width:1124px) { .pan { display:none } }
+  @media print {
+    @page { size:A4 portrait; margin:14mm }
+    body { padding:0; font-size:10pt }
+    main { max-width:none }
+    header { padding:0 0 8px }
+    nav, .pan, .choices, .only-screen, [data-explore-ui], footer a { display:none !important }
+    .diagram-container, .scroll { overflow:visible }
+    .diagram-container svg, .trace table { min-width:0 }
+    .section { padding:12px 0 }
+    .patch, .trace, .file-list>div, figure { break-inside:avoid }
+    .plug { padding:7px 8px }
+    .plug samp, .plug strong, .conductor code, .wire-note, .ref, .trace .phase, .trace th:first-child code { font-size:11px }
+    .patch { padding:3px 0; margin:0 }
+    .plug strong { margin-bottom:3px }
+    .plug { padding:6px 10px; line-height:1.3 }
+    .ref, .wire-note { margin-top:4px; line-height:1.45 }
+    .trace, .explain, .lead { font-size:12px }
+    #cycles { break-before:page }
+    #files { break-before:page }
+    .trace .phase { display:block }
+    .trace .phase { margin-top:4px }
+    .phase b { min-width:4em }
+    .pair { grid-template-columns:1fr .8fr 1fr }
+    .conductor { height:auto; grid-template-columns:1fr; grid-template-rows:1fr 1px 1fr }
+    .conductor code, .conductor small { text-align:center; padding:1px 6px }
+    .conductor i { height:1px; width:auto }
+    .conductor i::after { inset:-4px 0 auto auto; border-block:4px solid transparent; border-inline:8px solid black; border-inline-end:0 }
+    .cycles input:checked+span { border-color:transparent !important; font-weight:400 !important }
+    .pinout:not([open]) { display:none }
+    .pinout tr { break-inside:avoid }
+    .file-list>div { grid-template-columns:174px 1fr; padding:6px 0; font-size:12px }
+    .file-list { margin-top:6px }
+    h2 { font-size:17px }
+    .trace th, .trace td { height:32px; padding:3px }
+    .trace .phase b { margin-right:10px }
+    .trace .phase p { display:inline }
+    footer { padding:10px 0 0 }
+    #wire { break-before:page }
+    a { text-decoration:none }
+  }
+  @media screen {
+    @supports selector(:has(input:checked)) {
+      .wiring:has(input:checked) .patch, .trace:has(input:checked) .phase { display:none }
+      .wiring:has(#w0:checked) #pair0,
+      .wiring:has(#w1:checked) #pair1,
+      .wiring:has(#w2:checked) #pair2,
+      .wiring:has(#w3:checked) #pair3,
+      .wiring:has(#w4:checked) #pair4,
+      .wiring:has(#w5:checked) #pair5 { display:block }
+      .trace:has(#c1:checked) #phase1,
+      .trace:has(#c2:checked) #phase2,
+      .trace:has(#c3:checked) #phase3,
+      .trace:has(#c4:checked) #phase4,
+      .trace:has(#c5:checked) #phase5,
+      .trace:has(#c6:checked) #phase6 { display:flex }
+      .trace:has(#c1:checked) tbody td:nth-child(2),
+      .trace:has(#c2:checked) tbody td:nth-child(3),
+      .trace:has(#c3:checked) tbody td:nth-child(4),
+      .trace:has(#c4:checked) tbody td:nth-child(5),
+      .trace:has(#c5:checked) tbody td:nth-child(6),
+      .trace:has(#c6:checked) tbody td:nth-child(7) {
+        border-inline:1px solid #000; font-weight:bold; text-decoration:underline; text-underline-offset:4px
+      }
+    }
+  }
+  @media screen and (max-width:800px) {
+    .trace:has(input:checked) .phase[id] { flex-direction:column; gap:2px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><b>RiscFlow</b>CPU 模块接线图</h1>
+    <nav aria-label="页内目录"><a href="#soc">整机</a><a href="#core">内核</a><a href="#wire">读一根线</a><a href="#cycles">逐拍看</a><a href="#files">文件索引</a></nav>
+  </header>
+  <section id="soc" class="section" aria-labelledby="soc-h">
+    <div class="heading"><div class="part"><span class="num">01</span><h2 id="soc-h">整机接线</h2></div>
+      <a class="path" href="../tb/open_risc_v_soc2.v#L47" target="_blank" rel="noopener">tb/open_risc_v_soc2.v</a>
+    </div>
+    <p class="lead">顶层文件把三块电路接在一起。中间的 CPU 从左边的 ROM 取指令，向右边的 RAM 读写数据。</p>
+    <figure>
+      <div class="pan"><label><input type="checkbox" class="fit">缩放至全图</label><span>原始大小可横向滑动</span></div>
+      <div class="diagram-container" tabindex="0" role="region" aria-label="整机接线，窄屏可横向滚动">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 176" role="img" aria-labelledby="rtl-wiring-soc-title rtl-wiring-soc-desc">
+        <title id="rtl-wiring-soc-title">RiscFlow 整机的三块电路</title>
+        <desc id="rtl-wiring-soc-desc">CPU 把取指地址送给 ROM 并接收指令，也向 RAM 提交读写地址、控制信号和写入数据，接收读出数据。</desc>
+        <defs><marker id="soc-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="black"/></marker></defs>
+        <g data-source="open_risc_v_soc2.v 52,77">
+          <title>CPU → ROM · 取指地址&#10;tb/open_risc_v_soc2.v  L52 → L77&#10;open_risc_v_inst_addr_o</title>
+          <path class="wire" d="M416 68 H252" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#soc-arrow)"/>
+          <rect x="294" y="46" width="80" height="14" fill="#fff"/><text x="334" y="58" class="wire-label" font-size="14" text-anchor="middle">取指地址</text>
+        </g>
+        <g data-source="open_risc_v_soc2.v 51,78">
+          <title>ROM → CPU · 指令&#10;tb/open_risc_v_soc2.v  L78 → L51&#10;rom_inst_o</title>
+          <path class="wire" d="M252 108 H416" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#soc-arrow)"/>
+          <rect x="306" y="86" width="56" height="14" fill="#fff"/><text x="334" y="98" class="wire-label" font-size="14" text-anchor="middle">指令</text>
+        </g>
+        <g data-source="open_risc_v_soc2.v 53-54,71-72">
+          <title>CPU → RAM · 读请求&#10;tb/open_risc_v_soc2.v  L53-54 → L71-72&#10;open_risc_v_mem_rd_req_o&#10;open_risc_v_mem_rd_addr_o</title>
+          <path class="wire" d="M664 58 H828" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#soc-arrow)"/>
+          <rect x="690" y="36" width="112" height="14" fill="#fff"/><text x="746" y="48" class="wire-label" font-size="14" text-anchor="middle">读地址与使能</text>
+        </g>
+        <g data-source="open_risc_v_soc2.v 55,73">
+          <title>RAM → CPU · 读出值&#10;tb/open_risc_v_soc2.v  L73 → L55&#10;ram_rd_data_o</title>
+          <path class="wire" d="M828 88 H664" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#soc-arrow)"/>
+          <rect x="706" y="66" width="80" height="14" fill="#fff"/><text x="746" y="78" class="wire-label" font-size="14" text-anchor="middle">读出数据</text>
+        </g>
+        <g data-source="open_risc_v_soc2.v 57-59,68-70">
+          <title>CPU → RAM · 写入&#10;tb/open_risc_v_soc2.v  L57-59 → L68-70&#10;open_risc_v_mem_wr_sel_o&#10;open_risc_v_mem_wr_addr_o&#10;open_risc_v_mem_wr_data_o</title>
+          <path class="wire" d="M664 118 H828" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#soc-arrow)"/>
+          <rect x="674" y="96" width="144" height="14" fill="#fff"/><text x="746" y="108" class="wire-label" font-size="14" text-anchor="middle">写地址、数据与掩码</text>
+        </g>
+        <g>
+          <rect class="node-box" x="40" y="28" width="212" height="120" rx="6" fill="#fff" stroke="#000"/>
+          <path class="ink" d="M124 50 H168 V70 H124 Z M124 60 H168 M135 50 V70 M146 50 V70 M157 50 V70"/>
+          <text class="name" text-anchor="middle" font-size="18" x="146" y="99">指令 ROM</text>
+          <text class="file" text-anchor="middle" font-size="16" x="146" y="124">rom.v</text>
+        </g>
+        <a href="#core" aria-label="展开 CPU 内核接线图">
+          <rect class="node-box chip" x="416" y="28" width="248" height="120" rx="6" fill="#fff" stroke="#000" stroke-width="2.4"/>
+          <text class="name" text-anchor="middle" font-size="18" x="540" y="65">CPU 内核</text>
+          <text class="file" text-anchor="middle" font-size="16" x="540" y="91">open_risc_v.v</text>
+          <text class="zoom hint only-screen" text-anchor="middle" font-size="13" x="540" y="124">看内部接线 ↓</text>
+        </a>
+        <g>
+          <rect class="node-box" x="828" y="28" width="212" height="120" rx="6" fill="#fff" stroke="#000"/>
+          <path class="ink" d="M912 50 h8 v20 h-8 Z M924 50 h8 v20 h-8 Z M936 50 h8 v20 h-8 Z M948 50 h8 v20 h-8 Z"/>
+          <text class="name" text-anchor="middle" font-size="18" x="934" y="99">数据 RAM</text>
+          <text class="file" text-anchor="middle" font-size="16" x="934" y="124">ram.v</text>
+        </g>
+      </svg>
+      </div>
+    </figure>
+  </section>
+  <div data-explore-root>
+  <section class="section" id="core" aria-labelledby="core-h">
+    <div class="heading"><div class="part"><span class="num">02</span><h2 id="core-h">展开 CPU 内核</h2></div>
+      <a class="path" href="../rtl/open_risc_v.v#L173" target="_blank" rel="noopener">rtl/open_risc_v.v</a>
+    </div>
+    <p class="lead">中间的实线从左往右读。取指寄存器有两个数据来源，左边是 PC 给的地址，下方是 ROM 返回的指令。</p>
+    <div class="tools" data-explore-ui hidden>
+      <fieldset class="filters">
+        <legend class="sr">显示哪些连线</legend>
+        <label><input type="checkbox" data-filter="path" checked><span class="sample" aria-hidden="true"></span>指令通路</label>
+        <label><input type="checkbox" data-filter="regs" checked><span class="sample dots" aria-hidden="true"></span>寄存器读写</label>
+        <label><input type="checkbox" data-filter="control" checked><span class="sample dashes" aria-hidden="true"></span>跳转控制</label>
+      </fieldset>
+      <button type="button" data-reset>还原全图</button>
+    </div>
+    <figure>
+      <div class="pan"><label><input type="checkbox" class="fit">缩放至全图</label><span>原始大小可横向滑动</span></div>
+      <div class="diagram-container" tabindex="0" role="region" aria-label="CPU 内部接线，窄屏可横向滚动">
+      <svg viewBox="0 0 1080 432" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rtl-wiring-title rtl-wiring-desc">
+        <title id="rtl-wiring-title">RiscFlow 的 CPU 内核接线图</title>
+        <desc id="rtl-wiring-desc">程序计数器和 ROM 提供地址与指令，指令穿过两组流水线寄存器完成译码与执行，寄存器堆提供操作数并接收结果，控制器在跳转时改写 PC 并冲刷两组流水线寄存器。</desc>
+        <defs><marker id="core-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="black"/></marker></defs>
+        <g data-from="pc" data-to="ifid" data-kind="path" data-source="251,261">
+          <title>PC → IF/ID&#10;rtl/open_risc_v.v  L251 → L261&#10;pc_reg_pc_o</title>
+          <path class="wire" d="M184 216 H268" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="206" y="194" width="40" height="14" fill="#fff"/><text x="226" y="206" class="wire-label" font-size="14" text-anchor="middle">PC</text>
+        </g>
+        <g data-from="ifid" data-to="id" data-kind="path" data-source="262-263,272-273">
+          <title>IF/ID → 译码&#10;rtl/open_risc_v.v  L262-263 → L272-273&#10;if_id_inst_addr_o&#10;if_id_inst_o</title>
+          <path class="wire" d="M388 216 H472" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="390" y="194" width="80" height="14" fill="#fff"/><text x="430" y="206" class="wire-label" font-size="14" text-anchor="middle">指令与 PC</text>
+        </g>
+        <g data-from="id" data-to="idex" data-kind="path" data-source="278-285,309-316">
+          <title>译码 → ID/EX&#10;rtl/open_risc_v.v  L278-285 → L309-316&#10;id_inst_o&#10;id_inst_addr_o&#10;id_op1_o&#10;id_op2_o&#10;id_rd_addr_o&#10;id_reg_wen&#10;id_base_addr_o&#10;id_addr_offset_o</title>
+          <path class="wire" d="M608 216 H692" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="614" y="194" width="72" height="14" fill="#fff"/><text x="650" y="206" class="wire-label" font-size="14" text-anchor="middle">译码结果</text>
+        </g>
+        <g data-from="idex" data-to="ex" data-kind="path" data-source="317-324,330-337">
+          <title>ID/EX → 执行&#10;rtl/open_risc_v.v  L317-324 → L330-337&#10;id_ex_inst_o&#10;id_ex_inst_addr_o&#10;id_ex_op1_o&#10;id_ex_op2_o&#10;id_ex_rd_addr_o&#10;id_ex_reg_wen&#10;id_ex_base_addr_o&#10;id_ex_addr_offset_o</title>
+          <path class="wire" d="M812 216 H896" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="818" y="194" width="72" height="14" fill="#fff"/><text x="854" y="206" class="wire-label" font-size="14" text-anchor="middle">执行输入</text>
+        </g>
+        <g data-from="id" data-to="regs" data-kind="regs" data-source="274-275,295-296">
+          <title>译码 → 寄存器堆&#10;rtl/open_risc_v.v  L274-275 → L295-296&#10;id_rs1_addr_o&#10;id_rs2_addr_o</title>
+          <path class="wire" d="M516 268 V336" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="428" y="295" width="76" height="14" fill="#fff"/><text x="466" y="307" class="wire-label" font-size="14" text-anchor="middle">寄存器号</text>
+        </g>
+        <g data-from="regs" data-to="id" data-kind="regs" data-source="297-298,276-277">
+          <title>寄存器堆 → 译码&#10;rtl/open_risc_v.v  L297-298 → L276-277&#10;regs_reg1_rdata_o&#10;regs_reg2_rdata_o</title>
+          <path class="wire" d="M564 336 V268" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="574" y="295" width="64" height="14" fill="#fff"/><text x="606" y="307" class="wire-label" font-size="14" text-anchor="middle">读出值</text>
+        </g>
+        <g data-from="ex" data-to="regs" data-kind="regs" data-source="338-340,299-301">
+          <title>执行 → 寄存器堆&#10;rtl/open_risc_v.v  L338-340 → L299-301&#10;ex_rd_addr_o&#10;ex_rd_data_o&#10;ex_reg_wen_o</title>
+          <path class="wire" d="M968 268 V364 Q968 372 960 372 H648" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="726" y="350" width="164" height="14" fill="#fff"/><text x="808" y="362" class="wire-label" font-size="14" text-anchor="middle">写回结果、编号与使能</text>
+        </g>
+        <g data-from="ex" data-to="ctrl" data-kind="control" data-source="341-343,355-357">
+          <title>执行 → 控制器&#10;rtl/open_risc_v.v  L341-343 → L355-357&#10;ex_jump_addr_o&#10;ex_jump_en_o&#10;ex_hold_flag_o</title>
+          <path class="wire" d="M968 164 V64 Q968 56 960 56 H636" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="726" y="34" width="152" height="14" fill="#fff"/><text x="802" y="46" class="wire-label" font-size="14" text-anchor="middle">跳转决定与目标地址</text>
+        </g>
+        <g data-from="ctrl" data-to="pc" data-kind="control" data-source="358-359,249-250">
+          <title>控制器 → PC&#10;rtl/open_risc_v.v  L358-359 → L249-250&#10;ctrl_jump_addr_o&#10;ctrl_jump_en_o</title>
+          <path class="wire" d="M444 56 H120 Q112 56 112 64 V164" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="218" y="34" width="120" height="14" fill="#fff"/><text x="278" y="46" class="wire-label" font-size="14" text-anchor="middle">跳转时改写 PC</text>
+        </g>
+        <g data-from="ctrl" data-to="ifid" data-kind="control" data-source="360,259">
+          <title>控制器 → IF/ID&#10;rtl/open_risc_v.v  L360 → L259&#10;ctrl_hold_flag_o</title>
+          <path class="wire" d="M508 92 V120 Q508 128 500 128 H336 Q328 128 328 136 V164" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="362" y="106" width="112" height="14" fill="#fff"/><text x="418" y="118" class="wire-label" font-size="14" text-anchor="middle">清空取指结果</text>
+        </g>
+        <g data-from="ctrl" data-to="idex" data-kind="control" data-source="360,308">
+          <title>控制器 → ID/EX&#10;rtl/open_risc_v.v  L360 → L308&#10;ctrl_hold_flag_o</title>
+          <path class="wire" d="M572 92 V120 Q572 128 580 128 H744 Q752 128 752 136 V164" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="606" y="106" width="112" height="14" fill="#fff"/><text x="662" y="118" class="wire-label" font-size="14" text-anchor="middle">清空译码结果</text>
+        </g>
+        <g data-from="inst" data-to="ifid" data-kind="path" data-source="177,260">
+          <title>指令输入 → IF/ID&#10;rtl/open_risc_v.v  L177 → L260&#10;inst_i</title>
+          <path class="wire" d="M208 372 H320 Q328 372 328 364 V268" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#core-arrow)"/>
+          <rect x="232" y="350" width="64" height="14" fill="#fff"/><text x="264" y="362" class="wire-label" font-size="14" text-anchor="middle">指令</text>
+        </g>
+        <g data-node="inst" data-role="port" aria-label="指令输入 inst_i">
+          <rect class="node-box" x="40" y="344" width="168" height="56" rx="6" fill="#fff" stroke="#000" stroke-dasharray="4 3"/>
+          <text class="hint" x="124" y="367" text-anchor="middle" font-size="13">来自外部 ROM</text>
+          <text class="file" x="124" y="387" text-anchor="middle" font-size="16">inst_i</text>
+        </g>
+        <g data-node="pc" data-role="counter" aria-label="程序计数器 pc_reg.v">
+          <rect class="node-box" x="40" y="164" width="144" height="104" rx="5" stroke="#000" fill="#fff"/>
+          <text class="name" text-anchor="middle" font-size="18" x="112" y="200">程序计数器</text>
+          <text class="file" text-anchor="middle" font-size="16" x="112" y="223">pc_reg.v</text>
+          <text class="hint" text-anchor="middle" font-size="13" x="112" y="244">地址也送往 ROM</text>
+        </g>
+        <g data-node="ifid" data-role="latch" aria-label="取指寄存器 if_id.v">
+          <rect class="node-box" x="268" y="164" width="120" height="104" rx="5" stroke="#000" fill="#fff"/>
+          <path class="ink" d="M282 268 l6 -7 6 7"/>
+          <text class="name" text-anchor="middle" font-size="18" x="328" y="200">取指寄存器</text>
+          <text class="file" text-anchor="middle" font-size="16" x="328" y="223">if_id.v</text>
+          <text class="hint" text-anchor="middle" font-size="13" x="328" y="244">锁存指令与 PC</text>
+        </g>
+        <g data-node="id" data-role="logic" aria-label="指令译码 id.v">
+          <rect class="node-box" x="472" y="164" width="136" height="104" rx="5" stroke="#000" fill="#fff"/>
+          <text class="name" text-anchor="middle" font-size="18" x="540" y="200">指令译码</text>
+          <text class="file" text-anchor="middle" font-size="16" x="540" y="223">id.v</text>
+          <text class="hint" text-anchor="middle" font-size="13" x="540" y="244">加载时读 RAM</text>
+        </g>
+        <g data-node="idex" data-role="latch" aria-label="译码寄存器 id_ex.v">
+          <rect class="node-box" x="692" y="164" width="120" height="104" rx="5" stroke="#000" fill="#fff"/>
+          <path class="ink" d="M706 268 l6 -7 6 7"/>
+          <text class="name" text-anchor="middle" font-size="18" x="752" y="200">译码寄存器</text>
+          <text class="file" text-anchor="middle" font-size="16" x="752" y="223">id_ex.v</text>
+          <text class="hint" text-anchor="middle" font-size="13" x="752" y="244">锁存译码结果</text>
+        </g>
+        <g data-node="ex" data-role="logic" aria-label="执行单元 ex.v">
+          <rect class="node-box" x="896" y="164" width="144" height="104" rx="5" stroke="#000" fill="#fff"/>
+          <text class="name" text-anchor="middle" font-size="18" x="968" y="200">执行单元</text>
+          <text class="file" text-anchor="middle" font-size="16" x="968" y="223">ex.v</text>
+          <text class="hint" text-anchor="middle" font-size="13" x="968" y="244">运算、访存与跳转</text>
+        </g>
+        <g data-node="regs" data-role="store" aria-label="通用寄存器堆 regs.v">
+          <rect class="node-box" x="432" y="336" width="216" height="72" rx="5" stroke="#000" fill="#fff"/>
+          <text class="name" text-anchor="middle" font-size="18" x="540" y="368">通用寄存器堆</text>
+          <text class="file" text-anchor="middle" font-size="16" x="540" y="392">regs.v</text>
+        </g>
+        <g data-node="ctrl" data-role="logic" aria-label="跳转控制 ctrl.v">
+          <rect class="node-box" x="444" y="20" width="192" height="72" rx="5" stroke="#000" fill="#fff"/>
+          <text class="name" text-anchor="middle" font-size="18" x="540" y="52">跳转控制</text>
+          <text class="file" text-anchor="middle" font-size="16" x="540" y="76">ctrl.v</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>
+        <p role="status" data-status data-explore-ui hidden data-overview="全部连线已显示" data-none="连线已隐藏，勾选上方类型可恢复。">全部连线已显示</p>
+        <p class="explain" data-explore-ui hidden>点模块固定连线，点图内空白处或按 Esc 还原。鼠标悬停在箭头文字上可看信号名，也可以查<a href="#pins">连线对照表</a>。</p>
+        <p class="guide print-key">实线表示指令通路，点线表示寄存器读写，虚线表示跳转控制。</p>
+        <p class="explain">小三角标出两组流水线寄存器。时钟上升沿到来时，<code>if_id</code> 和 <code>id_ex</code> 各自保存输入。发生跳转时，<code>ctrl</code> 让它们装入空操作，丢掉走错路径的两条指令。</p>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="section" id="wire" aria-labelledby="wire-h">
+    <div class="heading"><div class="part"><span class="num">03</span><h2 id="wire-h">一根线，两个端口</h2></div></div>
+    <p class="lead"><code>.端口名(连线名)</code> 中，点号后面是模块自己的端口。两边括号里带下划线的名字相同，说明它们接到了同一根线上。</p>
+    <fieldset class="wiring">
+      <legend class="sr">选择要查看的信号</legend>
+      <div class="choices">
+        <label><input class="sr" type="radio" name="signal" id="w0" checked><span>取回指令</span></label>
+        <label><input class="sr" type="radio" name="signal" id="w1"><span>传递 PC</span></label>
+        <label><input class="sr" type="radio" name="signal" id="w2"><span>送操作数</span></label>
+        <label><input class="sr" type="radio" name="signal" id="w3"><span>写回结果</span></label>
+        <label><input class="sr" type="radio" name="signal" id="w4"><span>改变取指地址</span></label>
+        <label><input class="sr" type="radio" name="signal" id="w5"><span>读出 RAM</span></label>
+      </div>
+      <div class="patch" id="pair0">
+        <div class="pair">
+          <div class="plug"><strong>ROM 输出 · 第 78 行</strong><samp>rom rom_inst (</samp><samp>&nbsp; .inst_o(<b>rom_inst_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>rom_inst_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>CPU 输入 · 第 51 行</strong><samp>open_risc_v open_risc_v_inst (</samp><samp>&nbsp; .inst_i(<b>rom_inst_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">ROM 把指令送到 CPU 的 <code>inst_i</code>。内核又把这个输入直接接给 <code>if_id</code> 的 <code>inst_i</code>，让它和 PC 一起保存。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L12">tb/open_risc_v_soc2.v</a> 第 12 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+      <div class="patch" id="pair1">
+        <div class="pair">
+          <div class="plug"><strong>程序计数器输出 · 第 251 行</strong><samp>pc_reg pc_reg_inst (</samp><samp>&nbsp; .pc_o(<b>pc_reg_pc_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>pc_reg_pc_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>取指寄存器输入 · 第 261 行</strong><samp>if_id if_id_inst (</samp><samp>&nbsp; .inst_addr_i(<b>pc_reg_pc_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">一根线可以接多个输入。第 191 行的 <code>assign inst_addr_o = pc_reg_pc_o</code> 还把同一个 PC 送出内核，交给 ROM 选指令。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L190">rtl/open_risc_v.v</a> 第 190 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+      <div class="patch" id="pair2">
+        <div class="pair">
+          <div class="plug"><strong>译码器输出 · 第 280 行</strong><samp>id id_inst (</samp><samp>&nbsp; .op1_o(<b>id_op1_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>id_op1_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>译码寄存器输入 · 第 311 行</strong><samp>id_ex id_ex_inst (</samp><samp>&nbsp; .op1_i(<b>id_op1_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">比如执行 <code>ADD x3, x1, x2</code>，这根线传的是 x1 里面的数。下一次时钟上升沿，<code>id_ex</code> 保存它，再由 <code>id_ex_op1_o</code> 送到执行单元。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L213">rtl/open_risc_v.v</a> 第 213 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+      <div class="patch" id="pair3">
+        <div class="pair">
+          <div class="plug"><strong>执行单元输出 · 第 339 行</strong><samp>ex ex_inst (</samp><samp>&nbsp; .rd_data_o(<b>ex_rd_data_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>ex_rd_data_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>寄存器堆输入 · 第 300 行</strong><samp>regs regs_inst (</samp><samp>&nbsp; .reg_wdata_i(<b>ex_rd_data_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">这根线只传结果。另两根线 <code>ex_rd_addr_o</code> 和 <code>ex_reg_wen_o</code> 决定写哪个寄存器、是否允许写入。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L203">rtl/open_risc_v.v</a> 第 203 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+      <div class="patch" id="pair4">
+        <div class="pair">
+          <div class="plug"><strong>控制器输出 · 第 358 行</strong><samp>ctrl ctrl_inst (</samp><samp>&nbsp; .jump_addr_o(<b>ctrl_jump_addr_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>ctrl_jump_addr_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>程序计数器输入 · 第 249 行</strong><samp>pc_reg pc_reg_inst (</samp><samp>&nbsp; .jump_addr_i(<b>ctrl_jump_addr_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">跳转目标和跳转使能分开传。<code>ctrl_jump_en_o</code> 有效时，PC 在下一个上升沿装入目标地址，否则正常执行时加 4。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L240">rtl/open_risc_v.v</a> 第 240 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+      <div class="patch" id="pair5">
+        <div class="pair">
+          <div class="plug"><strong>RAM 输出 · 第 73 行</strong><samp>ram ram_inst (</samp><samp>&nbsp; .r_data_o(<b>ram_rd_data_o</b>)</samp><samp>);</samp></div>
+          <div class="conductor"><code>ram_rd_data_o</code><i aria-hidden="true"></i><small>32 位连线</small></div>
+          <div class="plug"><strong>CPU 输入 · 第 55 行</strong><samp>open_risc_v open_risc_v_inst (</samp><samp>&nbsp; .mem_rd_data_i(<b>ram_rd_data_o</b>)</samp><samp>);</samp></div>
+        </div>
+        <p class="wire-note">译码时先向 RAM 发读地址。读出的数据沿这根线进入 CPU，内核再把 <code>mem_rd_data_i</code> 接给执行单元，由它根据指令取出字、半字或字节。</p>
+        <span class="ref"><a class="path" target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L23">tb/open_risc_v_soc2.v</a> 第 23 行声明了这根线。图中只摘录两端对应的端口。</span>
+      </div>
+    </fieldset>
+    <p class="explain">读第一行时，前一个名字是模块名，后一个是实例名。比如 <code>rom rom_inst (...)</code> 表示把 <code>rom</code> 放进整机，给它起名 <code>rom_inst</code>。箭头表示信号方向，两端的电路同时工作。</p>
+  </section>
+  <section class="section" id="cycles" aria-labelledby="cycles-h">
+    <div class="heading"><div class="part"><span class="num">04</span><h2 id="cycles-h">逐拍看 127 怎样写进 x27</h2></div>
+      <a class="path" href="../rtl/rom.v#L16" target="_blank" rel="noopener">rtl/rom.v · 16–19</a>
+    </div>
+    <p class="lead">用 ROM 自带的四条指令推演。横着看一条指令，竖着看同一拍的三段电路。<span class="only-screen">点列头可切换时钟周期。</span></p>
+    <p class="guide">IF 取指　 ID 译码　 EX 执行　 空格表示这四条指令在该处没有对应操作。</p>
+    <fieldset class="trace">
+      <legend class="sr">选择时钟周期</legend>
+      <div class="scroll" tabindex="0" role="region" aria-label="流水线时序表，窄屏可横向滚动">
+        <table>
+          <caption class="sr">复位释放后，四条指令经过六个时钟周期。时钟上升沿记在每拍末尾。</caption>
+          <thead><tr class="cycles"><th scope="col"><span class="addr">PC</span>指令</th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c1" checked><span>第 1 拍</span></label></th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c2"><span>第 2 拍</span></label></th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c3"><span>第 3 拍</span></label></th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c4"><span>第 4 拍</span></label></th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c5"><span>第 5 拍</span></label></th><th scope="col"><label><input type="radio" class="sr" name="cycle" id="c6"><span>第 6 拍</span></label></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="addr">0</span><code>addi x1, x0, 0</code></th><td>IF</td><td>ID</td><td>EX</td><td></td><td></td><td></td></tr>
+            <tr><th scope="row"><span class="addr">4</span><code>addi x26, x0, 127</code></th><td></td><td>IF</td><td>ID</td><td>EX</td><td></td><td></td></tr>
+            <tr><th scope="row"><span class="addr">8</span><code>sw x26, 0(x1)</code></th><td></td><td></td><td>IF</td><td>ID</td><td>EX</td><td></td></tr>
+            <tr><th scope="row"><span class="addr">12</span><code>lw x27, 0(x0)</code></th><td></td><td></td><td></td><td>IF</td><td>ID</td><td>EX</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="phase" id="phase1"><b>第 1 拍 · 取第一条指令</b><p>复位释放后，PC 为 0。ROM 根据地址返回第一条指令，拍末由 <code>if_id</code> 同时保存地址和指令。</p></div>
+      <div class="phase" id="phase2"><b>第 2 拍 · 第一条译码，第二条取指</b><p>译码器读出 x0 的值 0，并准备立即数 0 和目的寄存器 x1。与此同时，PC 已经走到 4。</p></div>
+      <div class="phase" id="phase3"><b>第 3 拍 · 三段同时工作</b><p>执行单元算出 x1 的新值 0。译码器为下一条指令准备 127，ROM 同时取出写内存的 <code>SW</code>。</p></div>
+      <div class="phase" id="phase4"><b>第 4 拍 · 127 直接送给下一条指令</b><p>执行单元算出 x26 要写入的 127，译码中的 <code>SW</code> 正好要读 x26。<code>regs.v</code> 把这个新结果直接转发给它。</p></div>
+      <div class="phase" id="phase5"><b>第 5 拍 · 同时读写地址 0</b><p><code>SW</code> 在执行阶段向地址 0 写入 127，<code>LW</code> 在译码阶段也读地址 0。<code>dual_ram.v</code> 检测到同址读写，把新值送到读端。</p></div>
+      <div class="phase" id="phase6"><b>第 6 拍 · 127 到达 x27</b><p><code>LW</code> 进入执行阶段。<code>ex.v</code> 选取 RAM 返回的整个 32 位字，在拍末写入 x27。整机把 x27 的低 16 位接到 <code>result</code>，预期读数为 127。</p></div>
+    </fieldset>
+    <p class="explain"><code>rom.v</code> 第 19 行注释写着 <code>ra</code>（x1），机器码 <code>0x00002D83</code> 里的基址寄存器是 <code>x0</code>。第一条指令已把 x1 清零，所以两次访存都指向地址 0。</p>
+    <p class="explain">这里只跟踪前四条指令，以时钟上升沿为每拍的结束。<a href="../tb/tb.v#L136" target="_blank" rel="noopener"><code>tb.v</code></a> 在默认测试中多等几拍，再检查 <code>x27</code> 和 <code>result</code>。</p>
+  </section>
+  <section class="section" id="files" aria-labelledby="file-h">
+    <div class="heading"><div class="part"><span class="num">05</span><h2 id="file-h">回到 rtl 的 12 个文件</h2></div><span class="path">文件名旁标出建议起读行</span></div>
+    <p class="lead">从 <code>open_risc_v.v</code> 的第 173 行开始看。前面保留了一版注释掉的旧设计。以下顺序按当前有效连接排列。</p>
+    <dl class="file-list">
+      <div><dt><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L173">open_risc_v.v</a><small>L173</small></dt><dd>内核的接线图。从第 246 行起，七个模块各有一个实例。它们通过连线交换信号，可以在同一拍工作。</dd></div>
+      <div data-detail="pc"><dt><a target="_blank" rel="noopener" href="../rtl/pc_reg.v#L9">pc_reg.v</a><small>L9</small></dt><dd>正常时 PC 每拍加 4。跳转时改用控制器给的地址，同一个 PC 同时送往 ROM 和取指寄存器。</dd></div>
+      <div data-detail="ifid"><dt><a target="_blank" rel="noopener" href="../rtl/if_id.v#L35">if_id.v</a><small>L35</small></dt><dd>在上升沿把 PC 和 ROM 给出的指令一起存下来。两个 32 位的 dff_set 各存一项。</dd></div>
+      <div data-detail="id"><dt><a target="_blank" rel="noopener" href="../rtl/id.v#L207">id.v</a><small>L207</small></dt><dd>拆出指令字段，向寄存器堆读取操作数。遇到加载指令时提前给 RAM 读地址，跳转冲刷时内核会拦住这次读取。</dd></div>
+      <div data-detail="regs"><dt><a target="_blank" rel="noopener" href="../rtl/regs.v#L21">regs.v</a><small>L21</small></dt><dd>有两个读端口、一个写端口。读取的编号若与本拍要写的非零寄存器相同，就直接交出执行单元的新结果。</dd></div>
+      <div data-detail="idex"><dt><a target="_blank" rel="noopener" href="../rtl/id_ex.v#L69">id_ex.v</a><small>L69</small></dt><dd>用八个 dff_set 分别保存指令、PC、两个操作数、目标寄存器号、写使能、基址和偏移量。</dd></div>
+      <div data-detail="ex"><dt><a target="_blank" rel="noopener" href="../rtl/ex.v#L382">ex.v</a><small>L382</small></dt><dd>用操作数运算，选取 RAM 的读出值或准备写入数据。遇到分支时，向控制器送出跳转决定和目标。</dd></div>
+      <div data-detail="ctrl"><dt><a target="_blank" rel="noopener" href="../rtl/ctrl.v#L11">ctrl.v</a><small>L11</small></dt><dd>跳转时把目标地址送回 PC，同时清空两组流水线寄存器中的错误路径指令。</dd></div>
+      <div data-detail="inst"><dt><a target="_blank" rel="noopener" href="../rtl/rom.v#L16">rom.v</a><small>L16</small></dt><dd>PC 给出地址，外部 ROM 返回的指令从 inst_i 进入内核。地址右移两位，所以 PC 为 0、4、8 时取第 0、1、2 个字。</dd></div>
+      <div><dt><a target="_blank" rel="noopener" href="../rtl/dff_set.v#L12">dff_set.v</a><small>L12</small></dt><dd>可重复使用的寄存器。复位或冲刷时装入预设值，平时在时钟上升沿保存输入。两组流水线寄存器共用了 10 个实例。</dd></div>
+      <div><dt><a target="_blank" rel="noopener" href="../rtl/defines.v#L1">defines.v</a><small>L1</small></dt><dd>给指令编码起名字，供译码、执行和流水线寄存器引用。宏在编译时展开，不占用一个独立的流水级。</dd></div>
+      <div><dt><a target="_blank" rel="noopener" href="../rtl/ifetch.v#L14">ifetch.v</a><small>L14</small></dt><dd>保留的取指模块。当前顶层直接把 PC 和指令接给 if_id，没有使用这个模块。</dd></div>
+    </dl>
+    <details class="pinout" id="pins">
+      <summary>对照 17 条连线的信号名和源码行号</summary>
+      <p>一条箭头可以合并多根信号线。最后一列从发出端指向接收端。控制器的同一个冲刷信号送到两个地方，所以图上画了两条线。</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="整机端口明细">
+        <table>
+          <caption>tb/open_risc_v_soc2.v</caption>
+          <thead><tr><th scope="col">图中方向</th><th scope="col">实际信号</th><th scope="col">源码行号</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">CPU → ROM · 取指地址</th><td><code>open_risc_v_inst_addr_o</code></td><td><a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L52">52</a> → <a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L77">77</a></td></tr>
+            <tr><th scope="row">ROM → CPU · 指令</th><td><code>rom_inst_o</code></td><td><a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L78">78</a> → <a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L51">51</a></td></tr>
+            <tr><th scope="row">CPU → RAM · 读请求</th><td><code>open_risc_v_mem_rd_req_o</code> <code>open_risc_v_mem_rd_addr_o</code></td><td><a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L53">53-54</a> → <a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L71">71-72</a></td></tr>
+            <tr><th scope="row">RAM → CPU · 读出值</th><td><code>ram_rd_data_o</code></td><td><a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L73">73</a> → <a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L55">55</a></td></tr>
+            <tr><th scope="row">CPU → RAM · 写入</th><td><code>open_risc_v_mem_wr_sel_o</code> <code>open_risc_v_mem_wr_addr_o</code> <code>open_risc_v_mem_wr_data_o</code></td><td><a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L57">57-59</a> → <a target="_blank" rel="noopener" href="../tb/open_risc_v_soc2.v#L68">68-70</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="内核端口明细">
+        <table>
+          <caption>rtl/open_risc_v.v</caption>
+          <thead><tr><th scope="col">图中方向</th><th scope="col">实际信号</th><th scope="col">源码行号</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PC → IF/ID</th><td><code>pc_reg_pc_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L251">251</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L261">261</a></td></tr>
+            <tr><th scope="row">IF/ID → 译码</th><td><code>if_id_inst_addr_o</code> <code>if_id_inst_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L262">262-263</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L272">272-273</a></td></tr>
+            <tr><th scope="row">译码 → ID/EX</th><td><code>id_inst_o</code> <code>id_inst_addr_o</code> <code>id_op1_o</code> <code>id_op2_o</code> <code>id_rd_addr_o</code> <code>id_reg_wen</code> <code>id_base_addr_o</code> <code>id_addr_offset_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L278">278-285</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L309">309-316</a></td></tr>
+            <tr><th scope="row">ID/EX → 执行</th><td><code>id_ex_inst_o</code> <code>id_ex_inst_addr_o</code> <code>id_ex_op1_o</code> <code>id_ex_op2_o</code> <code>id_ex_rd_addr_o</code> <code>id_ex_reg_wen</code> <code>id_ex_base_addr_o</code> <code>id_ex_addr_offset_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L317">317-324</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L330">330-337</a></td></tr>
+            <tr><th scope="row">译码 → 寄存器堆</th><td><code>id_rs1_addr_o</code> <code>id_rs2_addr_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L274">274-275</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L295">295-296</a></td></tr>
+            <tr><th scope="row">寄存器堆 → 译码</th><td><code>regs_reg1_rdata_o</code> <code>regs_reg2_rdata_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L297">297-298</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L276">276-277</a></td></tr>
+            <tr><th scope="row">执行 → 寄存器堆</th><td><code>ex_rd_addr_o</code> <code>ex_rd_data_o</code> <code>ex_reg_wen_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L338">338-340</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L299">299-301</a></td></tr>
+            <tr><th scope="row">执行 → 控制器</th><td><code>ex_jump_addr_o</code> <code>ex_jump_en_o</code> <code>ex_hold_flag_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L341">341-343</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L355">355-357</a></td></tr>
+            <tr><th scope="row">控制器 → PC</th><td><code>ctrl_jump_addr_o</code> <code>ctrl_jump_en_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L358">358-359</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L249">249-250</a></td></tr>
+            <tr><th scope="row">控制器 → IF/ID</th><td><code>ctrl_hold_flag_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L360">360</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L259">259</a></td></tr>
+            <tr><th scope="row">控制器 → ID/EX</th><td><code>ctrl_hold_flag_o</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L360">360</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L308">308</a></td></tr>
+            <tr><th scope="row">指令输入 → IF/ID</th><td><code>inst_i</code></td><td><a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L177">177</a> → <a target="_blank" rel="noopener" href="../rtl/open_risc_v.v#L260">260</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>RAM 用 4 位的 <code>open_risc_v_mem_wr_sel_o</code> 逐字节使能写入。<code>open_risc_v_mem_wr_req_o</code> 在这里没有接到 RAM 的写使能端。</p>
+    </details>
+    <p class="explain">整机的 <a href="../TestCpu.srcs/sources_1/new/ram.v#L17" rel="noopener" target="_blank"><code>ram.v</code></a> 用四个 <a href="../TestCpu.srcs/sources_1/new/dual_ram.v#L23" rel="noopener" target="_blank"><code>dual_ram.v</code></a> 组成 32 位数据通路。图中省略公共时钟、复位与调试输出。顶层将复位信号取反后送入内核和 RAM。</p>
+  </section>
+  </div>
+  <footer>
+    <span class="stamp">RiscFlow · 24885fa + 本地改动</span>
+    <a href="#soc">回到整机接线 ↑</a>
+  </footer>
+</main>
+  <script data-diagram-explore>
+    (() => {
+      if (new URLSearchParams(location.search).get('motion') === 'static' || document.documentElement.dataset.motion === 'static') return;
+
+      for (const root of document.querySelectorAll('[data-explore-root]')) {
+        const diagram = root.querySelector('svg');
+        const nodes = [...diagram.querySelectorAll('g[data-node]')];
+        const edges = [...diagram.querySelectorAll('g[data-from][data-to][data-kind]')];
+        const filters = [...root.querySelectorAll('input[data-filter]')];
+        const details = new Map([...root.querySelectorAll('[data-detail]')].map(detail => [detail.dataset.detail, detail]));
+        const status = root.querySelector('[data-status]');
+        let pinned = null;
+        let hovered = null;
+        let focused = null;
+
+        function render() {
+          const active = pinned || hovered || focused;
+          const kindEnabled = new Map(filters.map(filter => [filter.dataset.filter, filter.checked]));
+          const neighbors = new Set([active]);
+          for (const edge of edges) {
+            const { from, to, kind } = edge.dataset;
+            const visible = kindEnabled.get(kind) !== false;
+            const connected = from === active || to === active;
+            edge.classList.toggle('is-filtered', !visible);
+            edge.classList.toggle('is-dimmed', Boolean(active) && !connected);
+            if (visible && connected) {
+              neighbors.add(from);
+              neighbors.add(to);
+            }
+          }
+          for (const node of nodes) {
+            node.classList.toggle('is-dimmed', Boolean(active) && !neighbors.has(node.dataset.node));
+            node.setAttribute('aria-pressed', String(node.dataset.node === pinned));
+          }
+          for (const [id, detail] of details) detail.classList.toggle('is-selected', id === pinned);
+          if (status) {
+            const detail = details.get(pinned);
+            const selected = nodes.find(node => node.dataset.node === pinned);
+            const names = filters.filter(filter => filter.checked).map(filter => filter.labels[0]?.textContent.trim() || filter.dataset.filter);
+            const summary = names.length === filters.length ? status.dataset.overview : names.join(' · ') || status.dataset.none;
+            const message = [selected?.getAttribute('aria-label'), detail?.querySelector('dd')?.textContent, summary].filter(Boolean).join(' · ');
+            if (status.textContent !== message) status.textContent = message;
+          }
+        }
+
+        function reset() {
+          pinned = hovered = focused = null;
+          for (const filter of filters) filter.checked = true;
+          render();
+        }
+
+        diagram.setAttribute('role', 'group');
+        for (const node of nodes) {
+          const id = node.dataset.node;
+          node.setAttribute('role', 'button');
+          node.setAttribute('tabindex', '0');
+          node.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'touch') return;
+            hovered = id;
+            render();
+          });
+          node.addEventListener('pointerleave', () => {
+            hovered = null;
+            render();
+          });
+          node.addEventListener('focus', () => {
+            hovered = null;
+            focused = id;
+            render();
+          });
+          node.addEventListener('blur', () => {
+            focused = null;
+            render();
+          });
+          function pin() {
+            pinned = id;
+            render();
+          }
+          node.addEventListener('click', pin);
+          node.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              pin();
+            }
+          });
+        }
+        diagram.addEventListener('click', event => {
+          if (!event.target.closest('[data-node]')) reset();
+        });
+        root.addEventListener('keydown', event => {
+          if (event.key === 'Escape') reset();
+        });
+        root.querySelector('[data-reset]')?.addEventListener('click', reset);
+        for (const filter of filters) filter.addEventListener('change', render);
+        for (const control of root.querySelectorAll('[data-explore-ui]')) control.hidden = false;
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
