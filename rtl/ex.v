@@ -356,8 +356,8 @@ module ex(
 	assign op1_i_and_op2_i = op1_i & op2_i;
 	assign op1_i_xor_op2_i = op1_i ^ op2_i;
 	assign op1_i_or_op2_i  = op1_i | op2_i;
-	assign op1_i_shift_left_op2_i 		= op1_i << op2_i;
-	assign op1_i_shift_right_op2_i 		= op1_i >> op2_i;
+	assign op1_i_shift_left_op2_i 		= op1_i << op2_i[4:0];
+	assign op1_i_shift_right_op2_i 		= op1_i >> op2_i[4:0];
 	assign base_addr_add_addr_offset 	= base_addr_i + addr_offset_i;
 	
 	// tpye I
@@ -365,6 +365,14 @@ module ex(
 	assign 	   SRA_mask = (32'hffff_ffff) >> op2_i[4:0];
 	
 	
+	// A 33-bit signed multiplier can represent either signed or unsigned RV32 inputs.
+	wire mul_signed_a = (func3 == `INST_MULH) || (func3 == `INST_MULHSU);
+	wire mul_signed_b = (func3 == `INST_MULH);
+	wire signed [32:0] mul_a = {mul_signed_a && op1_i[31], op1_i};
+	wire signed [32:0] mul_b = {mul_signed_b && op2_i[31], op2_i};
+	wire signed [65:0] product = mul_a * mul_b;
+	wire div_overflow = (op1_i == 32'h8000_0000) && (op2_i == 32'hffff_ffff);
+
 	//wire[31:0] store_offset_addr = {{20{inst_i[31]}},inst_i[31:25],inst_i[11:7]};
 	// tpye store && load index
 	wire[1:0]  store_index 	= base_addr_add_addr_offset[1:0];
@@ -445,7 +453,30 @@ module ex(
 				mem_wr_sel_o  = 4'b0;
 				mem_wr_addr_o = 32'b0;
 				mem_wr_data_o = 32'b0;				
-				case(func3)				
+				if (func7 == 7'b0000001) begin
+					rd_addr_o = rd_addr_i;
+					rd_wen_o  = rd_wen_i;
+					case (func3)
+						`INST_MUL: rd_data_o = product[31:0];
+						`INST_MULH, `INST_MULHSU, `INST_MULHU: rd_data_o = product[63:32];
+						`INST_DIV: begin
+							if (op2_i == 0) rd_data_o = 32'hffff_ffff;
+							else if (div_overflow) rd_data_o = op1_i;
+							else rd_data_o = $signed(op1_i) / $signed(op2_i);
+						end
+						`INST_DIVU: rd_data_o = (op2_i == 0) ? 32'hffff_ffff : op1_i / op2_i;
+						`INST_REM: begin
+							if (op2_i == 0) rd_data_o = op1_i;
+							else if (div_overflow) rd_data_o = 32'b0;
+							else rd_data_o = $signed(op1_i) % $signed(op2_i);
+						end
+						`INST_REMU: rd_data_o = (op2_i == 0) ? op1_i : op1_i % op2_i;
+						default: begin
+							rd_data_o = 32'b0;
+							rd_wen_o = 1'b0;
+						end
+					endcase
+				end else case (func3)
 					`INST_ADD_SUB:begin
 						if(func7[5] == 1'b0)begin//add
 							rd_data_o = op1_i_add_op2_i;
@@ -663,7 +694,7 @@ module ex(
 					`INST_SH:begin			
 						mem_wr_req_o  = 1'b1;
 						mem_wr_addr_o = base_addr_add_addr_offset;
-						case(store_index)
+						case(store_index[1])
 							1'b0:begin
 								mem_wr_data_o = {16'b0,op2_i[15:0]};
 								mem_wr_sel_o  = 4'b0011;	
@@ -728,7 +759,7 @@ module ex(
 				rd_data_o     = op1_i_add_op2_i;
 				rd_addr_o     = rd_addr_i;
 				rd_wen_o      = 1'b1;
-				jump_addr_o   = base_addr_add_addr_offset;
+				jump_addr_o   = {base_addr_add_addr_offset[31:1], 1'b0};
 				jump_en_o	  = 1'b1;
 				hold_flag_o   = 1'b0;
 				mem_wr_req_o  = 1'b0;

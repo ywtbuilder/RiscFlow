@@ -263,7 +263,9 @@ module open_risc_v(
 		.inst_o         (if_id_inst_o	  	)
 	);
 	
-	//id to rom
+	// A load in ID is younger than the redirect in EX.
+	wire id_mem_rd_req_o;
+	assign mem_rd_req_o = rst && id_mem_rd_req_o && !ctrl_hold_flag_o;
 
 	
 	id id_inst(
@@ -281,7 +283,7 @@ module open_risc_v(
 		.reg_wen        (id_reg_wen			),
 		.base_addr_o    (id_base_addr_o		),
 		.addr_offset_o  (id_addr_offset_o	),		
-		.mem_rd_req_o	(mem_rd_req_o		),
+		.mem_rd_req_o	(id_mem_rd_req_o	),
 		.mem_rd_addr_o	(mem_rd_addr_o		)	
 		);
 

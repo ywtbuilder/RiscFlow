@@ -1,159 +1,104 @@
-//module tb;
-
-//	reg clk;
-//	reg rst;
-	
-	
-	
-//	always #10 clk = ~clk;
-	
-//	initial begin
-////		clk <= 1'b1;
-////		rst <= 1'b0;
-////		#30;
-////		rst <= 1'b1;
-
-//		clk <= 1'b0;
-//		rst <= 1'b1;
-//		#30;
-//		rst <= 1'b0;	
-//	end
-	
-//	//rom 初始值
-//	initial begin
-//	//$readmemb("inst_data_ADD.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//		//$readmemb("D:/cpu/Mycpou3/rtl/inst_data_ADD.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//		//$readmemb("D:/cpu/Mycpou3/rtl/inst_data_AND.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//		//$readmemb("D:/cpu/TestCpu/rtl/inst_data_JAL.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//		//$readmemb("D:/cpu/TestCpu/rtl/inst_data_BNE.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//	//	$readmemb("inst_data_ADD.txt",tb.open_risc_v_soc_inst.rom_inst.rom_mem);
-//	end
-
-//	initial begin
-//		while(1)begin
-//			@(posedge clk) 
-//			$display("x27 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[27]);
-//			$display("x28 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[28]);
-//			$display("x29 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[29]);
-//			$display("x30 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[30]);
-//			$display("---------------------------");
-//			$display("---------------------------");
-//		end
-//	end
-	
-//	wire [15:0] result_1;
-//	open_risc_v_soc2 open_risc_v_soc_inst(
-//		.clk   		(clk),
-//		.rst 		(rst),
-//		.result     (result_1)
-//	);
-
-
-	
-//endmodule
-
-
-
-
-//module tb;
-
-//    reg clk;
-//    reg rst;
-    
-    
-    
-//    always #10 clk = ~clk;
-    
-//    initial begin
-//        clk <= 1'b1;
-//        rst <= 1'b0;
-//        #30;
-//        rst <= 1'b1;
-
-////        clk <= 1'b0;
-////        rst <= 1'b1;
-////        #30;
-////        rst <= 1'b0;    
-//    end
-    
-
-
-//    initial begin
-//        while(1)begin
-//            @(posedge clk) 
-//            $display("x27 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[27]);
-//            $display("x28 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[28]);
-//            $display("x29 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[29]);
-//            $display("x30 register value is %d",tb.open_risc_v_soc_inst.open_risc_v_inst.regs_inst.regs[30]);
-//            $display("---------------------------");
-//            $display("---------------------------");
-//        end
-//    end
-    
-//    wire [15:0] result_1;
-//    open_risc_v_soc2 open_risc_v_soc_inst(
-//        .clk           (clk),
-//        .rst         (rst),
-//        .result     (result_1)
-//    );
-
-
-    
-//endmodule
-
-
 `timescale 1ns / 1ps
 
-module tb; // 测试模块
+module tb;
+    reg clk = 0;
+    reg rst = 1;
+    wire [15:0] result;
+    open_risc_v_soc2 uut (.clk(clk), .rst(rst), .result(result));
+    always #5 clk = ~clk;
 
-    // 声明测试平台的信号
-    reg clk;            // 时钟输入
-    reg rst;            // 复位输入
-    wire [15:0] result; // 结果输出
-    
-    // 实例化被测试单元（DUT）
-    open_risc_v_soc2 uut (
-        .clk(clk),
-        .rst(rst),
-        .result(result)
-    );
-    
-    // 时钟信号生成，时钟周期为10ns (100 MHz)
-    always begin
-        #5 clk = ~clk; // 每5ns反转一次时钟
-    end
-    
-    // 初始化块，用于设置测试环境
-    initial begin
-        // 初始化信号
+    wire [31:0] x3  = uut.open_risc_v_inst.regs_inst.regs[3];
+    wire [31:0] x26 = uut.open_risc_v_inst.regs_inst.regs[26];
+    wire [31:0] x27 = uut.open_risc_v_inst.regs_inst.regs[27];
+    wire [31:0] ex_inst = uut.open_risc_v_inst.id_ex_inst_o;
+    wire [31:0] ex_pc   = uut.open_risc_v_inst.id_ex_inst_addr_o;
+    reg [8*1024-1:0] image;
+    reg [31:0] word;
+    integer fd, i, cycles;
 
-        clk = 0; // 确保时钟初始为0
-        rst = 1; // 初始时复位信号为有效
-        
-        // 给复位信号一段时间
-        #200;
-        rst = 0; // 释放复位信号
-        
-        // 测试功能
-        #1000000000; // 运行仿真一段时间以观察结果
-        
-        // 打印最终的结果进行验证
-        $display("Result: %h", result);
-        
-        // 结束仿真
-        $finish;
-    end
-    
-    // 可选：生成波形文件以供波形查看
-    initial begin
-        $dumpfile("tb.vcd");
-        $dumpvars(0, tb); // 指定顶层模块名为 tb
-    end
-    
-    // 限制仿真时间为10秒 (10,000,000ns)
-    initial begin
-        #10000000; // 10秒
-        $finish;    // 结束仿真
-    end
+    // inst_txt contains a single hex image for both code and initial data.
+    task load_image;
+        begin
+            fd = $fopen(image, "r");
+            if (fd == 0)
+                $fatal(1, "Cannot open %0s", image);
+            i = 0;
+            while ($fscanf(fd, "%h", word) == 1) begin
+                if (i >= 4096)
+                    $fatal(1, "Image too large: %0s", image);
+                uut.rom_inst.rom_mem[i] = word;
+                uut.ram_inst.ram_byte0.dual_ram_template_isnt.memory[i] = word[7:0];
+                uut.ram_inst.ram_byte1.dual_ram_template_isnt.memory[i] = word[15:8];
+                uut.ram_inst.ram_byte2.dual_ram_template_isnt.memory[i] = word[23:16];
+                uut.ram_inst.ram_byte3.dual_ram_template_isnt.memory[i] = word[31:24];
+                i = i + 1;
+            end
+            if (i == 0 || !$feof(fd))
+                $fatal(1, "Invalid image: %0s", image);
+            $fclose(fd);
+        end
+    endtask
 
+    initial begin
+        if ($test$plusargs("vcd")) begin
+            $dumpfile("tb.vcd");
+            $dumpvars(0, tb);
+        end
+
+        // Wait for the ROM initial block and a synchronous reset edge.
+        @(negedge clk);
+        if ($value$plusargs("image=%s", image)) begin
+            load_image;
+            rst = 0;
+            for (cycles = 0; cycles < 2000; cycles = cycles + 1) begin
+                @(negedge clk);
+                // The test writes x26 before x27. Wait for its terminal jal x0,0.
+                if (ex_inst === 32'h0000006f && x26 === 32'd1) begin
+                    if (x27 !== 32'd1)
+                        $fatal(1, "FAIL %0s: case x3=%0d x27=%h pc=%h", image, x3, x27, ex_pc);
+                    $display("PASS %0s (%0d cycles)", image, cycles + 1);
+                    $finish(0);
+                end
+            end
+            $fatal(1, "TIMEOUT %0s: pc=%h x3=%0d x26=%h x27=%h", image, ex_pc, x3, x26, x27);
+        end else if ($test$plusargs("directed")) begin
+            if (uut.open_risc_v_inst.regs_inst.regs[31] !== 32'b0)
+                $fatal(1, "x31 was not reset");
+            uut.rom_inst.rom_mem[0] = 32'h01600093; // addi x1,x0,22
+            uut.rom_inst.rom_mem[1] = 32'h00308167; // jalr x2,3(x1) -> 24, link 8
+            uut.rom_inst.rom_mem[2] = 32'h00002183; // wrong path: lw x3,0(x0)
+            uut.rom_inst.rom_mem[3] = 32'h00102023; // wrong path: sw x1,0(x0)
+            uut.rom_inst.rom_mem[6] = 32'h00000217; // auipc x4,0
+            uut.rom_inst.rom_mem[7] = 32'hfff00293; // addi x5,x0,-1
+            uut.rom_inst.rom_mem[8] = 32'h00002023; // sw x0,0(x0)
+            uut.rom_inst.rom_mem[9] = 32'h00501123; // sh x5,2(x0)
+            uut.rom_inst.rom_mem[10] = 32'h00002303; // lw x6,0(x0)
+            uut.rom_inst.rom_mem[11] = 32'h002303b3; // add x7,x6,x2
+            uut.rom_inst.rom_mem[12] = 32'h0000006f; // jal x0,0
+            rst = 0;
+            repeat (20) begin
+                @(negedge clk);
+                if (uut.open_risc_v_mem_rd_req_o && uut.open_risc_v_inst.ctrl_jump_en_o)
+                    $fatal(1, "Wrong-path load issued during redirect");
+                if (uut.open_risc_v_mem_wr_req_o && ex_pc !== 32'd32 && ex_pc !== 32'd36)
+                    $fatal(1, "Unexpected store from pc=%h", ex_pc);
+            end
+            if (uut.open_risc_v_inst.regs_inst.regs[2] !== 32'd8 ||
+                uut.open_risc_v_inst.regs_inst.regs[4] !== 32'd24 ||
+                uut.open_risc_v_inst.regs_inst.regs[7] !== 32'hffff0008)
+                $fatal(1, "JALR, SH or load forwarding failed: x2=%h x4=%h x7=%h",
+                    uut.open_risc_v_inst.regs_inst.regs[2],
+                    uut.open_risc_v_inst.regs_inst.regs[4],
+                    uut.open_risc_v_inst.regs_inst.regs[7]);
+            $display("PASS pipeline: JALR, flush, upper SH and load forwarding");
+        end else begin
+            // Exercise the built-in ROM program unchanged.
+            rst = 0;
+            repeat (8) @(negedge clk);
+            if (x27 !== 32'd127 || result !== 16'd127)
+                $fatal(1, "ROM smoke test: x27=%h result=%h", x27, result);
+            $display("PASS built-in ROM: x27=%0d", x27);
+        end
+        $finish(0);
+    end
 endmodule

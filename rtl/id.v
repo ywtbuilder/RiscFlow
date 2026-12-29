@@ -259,32 +259,13 @@ module id(
 				mem_rd_addr_o = 32'b0;
 				base_addr_o   = 32'b0;
 				addr_offset_o = 32'b0;				
-				case(func3)
-					`INST_ADD_SUB,`INST_SLT,`INST_SLTU,`INST_XOR,`INST_OR,`INST_AND:begin
-						rs1_addr_o = rs1;
-						rs2_addr_o = rs2;
-						op1_o 	   = rs1_data_i;
-						op2_o      = rs2_data_i;
-						rd_addr_o  = rd;
-						reg_wen    = 1'b1;
-					end	
-					`INST_SLL,`INST_SR:begin
-						rs1_addr_o = rs1;
-						rs2_addr_o = rs2;
-						op1_o 	   = rs1_data_i;
-						op2_o      = {27'b0,rs2_data_i[4:0]};
-						rd_addr_o  = rd;
-						reg_wen    = 1'b1;
-					end	
-					default:begin
-						rs1_addr_o = 5'b0;
-						rs2_addr_o = 5'b0;
-						op1_o 	   = 32'b0;
-						op2_o      = 32'b0;
-						rd_addr_o  = 5'b0;
-						reg_wen    = 1'b0;						
-					end
-				endcase				
+				// MULH and DIVU share funct3 with shifts. Keep all 32 bits until EX.
+				rs1_addr_o = rs1;
+				rs2_addr_o = rs2;
+				op1_o      = rs1_data_i;
+				op2_o      = rs2_data_i;
+				rd_addr_o  = rd;
+				reg_wen    = 1'b1;
 			end
 			`INST_TYPE_B:begin
 				mem_rd_req_o  = 1'b0 ;
@@ -327,6 +308,8 @@ module id(
 						addr_offset_o 	= {{20{imm[11]}},imm};						
 					end
 					default:begin
+						base_addr_o   = 32'b0;
+						addr_offset_o = 32'b0;
 						mem_rd_req_o	= 1'b0  ;
 						mem_rd_addr_o 	= 32'b0 ;
 						rs1_addr_o  	= 5'b0	;

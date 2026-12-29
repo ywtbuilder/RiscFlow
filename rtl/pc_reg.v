@@ -12,8 +12,7 @@ module pc_reg(
 		else if(jump_en)
 			pc_o <= jump_addr_i;
 		else
-			//pc_o <= pc_o + 3'd4;
-			pc_o <= pc_o + 3'd1;
+			pc_o <= pc_o + 32'd4;
 	end
 
 endmodule
